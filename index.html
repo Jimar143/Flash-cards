@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT2104 Flashcard Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        .card-shadow {
+            box-shadow: 0 25px 50px -12px rgba(59, 130, 246, 0.2);
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <!-- Header Navigation -->
+    <nav class="w-full max-w-4xl flex items-center justify-between mb-8 bg-slate-900/50 p-4 rounded-2xl border border-slate-800 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="15" x2="23" y2="15"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="15" x2="4" y2="15"></line></svg>
+            </div>
+            <h1 class="font-bold text-lg hidden sm:block tracking-tight">IT2104 <span class="text-blue-500">Reviewer</span></h1>
+        </div>
+        
+        <div class="flex gap-2">
+            <button onclick="shuffleCards()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-xl text-[10px] font-black tracking-widest transition-all border border-slate-700">
+                SHUFFLE
+            </button>
+            <button onclick="copyLink()" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-xl text-[10px] font-black tracking-widest transition-all shadow-lg">
+                SHARE
+            </button>
+        </div>
+    </nav>
+
+    <!-- Progress Tracker -->
+    <div class="w-full max-w-md mb-8">
+        <div class="flex justify-between text-[10px] mb-3 text-slate-500 font-black tracking-widest uppercase">
+            <span>Progress Tracking</span>
+            <span id="progress-text" class="text-blue-400">1 / 50</span>
+        </div>
+        <div class="h-2 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-blue-600 to-indigo-500 transition-all duration-500 ease-out" style="width: 2%"></div>
+        </div>
+    </div>
+
+    <!-- Flashcard Container -->
+    <div class="relative w-full max-w-md aspect-[4/3] group perspective-1000 mb-12">
+        <div id="card-inner" onclick="flipCard()" class="relative w-full h-full transform-style-3d cursor-pointer">
+            <!-- Front -->
+            <div class="absolute inset-0 bg-slate-900 text-slate-100 rounded-[2.5rem] shadow-2xl flex flex-col items-center justify-center p-10 text-center backface-hidden border border-slate-800">
+                <div class="bg-blue-500/10 text-blue-400 text-[10px] font-black px-3 py-1 rounded-full mb-6 tracking-widest uppercase">Question</div>
+                <h2 id="card-question" class="text-xl md:text-2xl font-semibold leading-relaxed">
+                    Loading question...
+                </h2>
+                <div class="absolute bottom-8 text-slate-600 text-[10px] font-bold tracking-[0.3em] uppercase">Click to Flip</div>
+            </div>
+
+            <!-- Back -->
+            <div class="absolute inset-0 bg-gradient-to-br from-blue-700 to-indigo-800 text-white rounded-[2.5rem] shadow-2xl flex flex-col items-center justify-center p-10 text-center rotate-y-180 backface-hidden border border-blue-400/30">
+                <div class="bg-white/10 text-blue-100 text-[10px] font-black px-3 py-1 rounded-full mb-6 tracking-widest uppercase">Answer</div>
+                <h2 id="card-answer" class="text-2xl md:text-3xl font-black leading-tight tracking-tight">
+                    Loading answer...
+                </h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex items-center gap-10 mb-12">
+        <button onclick="prevCard()" class="p-5 bg-slate-900 hover:bg-blue-600 rounded-3xl transition-all border border-slate-800 group">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 group-hover:text-white"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        
+        <div class="flex flex-col items-center">
+            <span id="current-num" class="text-3xl font-bold mono text-blue-500">1</span>
+            <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">OF 50</span>
+        </div>
+
+        <button onclick="nextCard()" class="p-5 bg-slate-900 hover:bg-blue-600 rounded-3xl transition-all border border-slate-800 group">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 group-hover:text-white"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+    </div>
+
+    <!-- Info Box -->
+    <div class="w-full max-w-md bg-slate-900/50 rounded-2xl p-6 border border-slate-800">
+        <h3 class="text-xs font-black text-blue-500 mb-3 tracking-widest uppercase flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            Study Tip
+        </h3>
+        <p class="text-xs text-slate-500 leading-relaxed font-medium">
+            This deck covers both Handout 01 and 02. Use "Shuffle" frequently to master active recall. Share the file with classmates to review together!
+        </p>
+    </div>
+
+    <footer class="mt-auto py-8 text-[9px] font-black text-slate-700 tracking-[0.4em] uppercase">
+        IT2104 Computer Organization Basics
+    </footer>
+
+    <script>
+        const initialCards = [
+            { q: "What classifies a programming language based on its proximity to hardware or human language?", a: "Level of Abstraction" },
+            { q: "Native language of a computer, represented in zeros and ones?", a: "Machine Language" },
+            { q: "Low-level language using short mnemonic codes like 'mov' or 'add'?", a: "Assembly Language" },
+            { q: "Style of language that is user-friendly and focuses on logic?", a: "High-Level Language" },
+            { q: "Who coined the term 'compiler' in the early 1950s?", a: "Grace Hopper" },
+            { q: "Formal output of the compilation process?", a: "Object Code" },
+            { q: "Compiler phase that groups characters to have collective meaning?", a: "Scanning" },
+            { q: "Compiler phase that converts characters into series of tokens?", a: "Lexical Analysis" },
+            { q: "Another term for Syntactic Analysis?", a: "Parsing" },
+            { q: "Phase that generates intermediate code (object code) after interpreting tokens?", a: "Semantic Analysis" },
+            { q: "Translates assembly language into machine code?", a: "Assembler" },
+            { q: "Combines one or more object files into a single executable file?", a: "Linker" },
+            { q: "OS part responsible for loading executable files into memory?", a: "Loader" },
+            { q: "Translator that completes the entire translation at once?", a: "Compiler" },
+            { q: "Translator that translates program line by line?", a: "Interpreter" },
+            { q: "Part of the CPU that manages the movement of data and instructions?", a: "Control Unit (CU)" },
+            { q: "Part of the CPU that executes actual computations?", a: "Arithmetic Logic Unit (ALU)" },
+            { q: "Temporary internal storage providing the fastest data access?", a: "Register Set" },
+            { q: "Processor cycle: decoding the instruction to determine actions?", a: "Interpret Instruction" },
+            { q: "Smallest unit of information in a digital computer?", a: "Bit" },
+            { q: "Unit composed of 8 bits?", a: "Byte" },
+            { q: "Number of different combinations in 1 byte?", a: "256 (2^8)" },
+            { q: "Positional number system with Base-16?", a: "Hexadecimal" },
+            { q: "Hexadecimal digit assigned to decimal value 10?", a: "A" },
+            { q: "Hexadecimal digit assigned to decimal value 15?", a: "F" },
+            { q: "Process of inverting every bit in a binary number?", a: "1's Complement" },
+            { q: "Process of inverting bits and adding 1 to the LSB?", a: "2's Complement" },
+            { q: "In 2's complement, MSB of 0 represents what?", a: "Positive (+)" },
+            { q: "In 2's complement, MSB of 1 represents what?", a: "Negative (-)" },
+            { q: "Architecture type involving the embedded programming language of a CPU?", a: "Instructional Set Architecture" },
+            { q: "Another term for Microarchitecture?", a: "Computer Organization" },
+            { q: "Architecture using a single memory area for instructions and data?", a: "Von Neumann Architecture" },
+            { q: "Microprocessor architecture capable of executing 32-bit instructions?", a: "x86 Architecture" },
+            { q: "Core elements of an assembly statement: Label, Mnemonic, Operand, and...?", a: "Comment" },
+            { q: "Register AX name?", a: "Primary Accumulator" },
+            { q: "Register BX name?", a: "Base Register" },
+            { q: "Register CX name?", a: "Counter Register" },
+            { q: "Register DX name?", a: "Data Register" },
+            { q: "Register that stores the address of the next instruction?", a: "IP (Instruction Pointer)" },
+            { q: "Register providing the offset within a program stack?", a: "SP (Stack Pointer)" },
+            { q: "Flag showing the sign of the result (Leftmost bit)?", a: "Sign Flag (SF)" },
+            { q: "Flag indicating the result of an operation was zero?", a: "Zero Flag (ZF)" },
+            { q: "Process used to define logical memory partitions subject to access controls?", a: "Segmentation" },
+            { q: "Section commonly used for static data memory segments?", a: ".data" },
+            { q: "Section containing buffers for future data declaration?", a: ".bss" },
+            { q: "Data type size of 4-bit?", a: "Nibble" },
+            { q: "Data type size of 16-bit?", a: "Word" },
+            { q: "Addressing mode where operand is an immediate value in the instruction?", a: "Immediate Addressing" },
+            { q: "Processor with variable length instructions (e.g., x86)?", a: "CISC" },
+            { q: "Processor with fixed length instructions (e.g., ARM)?", a: "RISC" }
+        ];
+
+        let cards = [...initialCards];
+        let currentIdx = 0;
+        let isFlipped = false;
+
+        function updateUI() {
+            document.getElementById('card-question').innerText = cards[currentIdx].q;
+            document.getElementById('card-answer').innerText = cards[currentIdx].a;
+            document.getElementById('current-num').innerText = currentIdx + 1;
+            document.getElementById('progress-text').innerText = `${currentIdx + 1} / ${cards.length}`;
+            
+            const progress = ((currentIdx + 1) / cards.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            
+            if (isFlipped) {
+                document.getElementById('card-inner').classList.add('rotate-y-180');
+            } else {
+                document.getElementById('card-inner').classList.remove('rotate-y-180');
+            }
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            updateUI();
+        }
+
+        function nextCard() {
+            isFlipped = false;
+            currentIdx = (currentIdx + 1) % cards.length;
+            updateUI();
+        }
+
+        function prevCard() {
+            isFlipped = false;
+            currentIdx = (currentIdx - 1 + cards.length) % cards.length;
+            updateUI();
+        }
+
+        function shuffleCards() {
+            cards = [...cards].sort(() => Math.random() - 0.5);
+            currentIdx = 0;
+            isFlipped = false;
+            updateUI();
+        }
+
+        function copyLink() {
+            const url = window.location.href;
+            const tempInput = document.createElement("input");
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            
+            const btn = event.currentTarget;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = "COPIED!";
+            btn.classList.replace('bg-blue-600', 'bg-green-600');
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.replace('bg-green-600', 'bg-blue-600');
+            }, 2000);
+        }
+
+        // Initialize UI
+        updateUI();
+    </script>
+</body>
+</html>
+
